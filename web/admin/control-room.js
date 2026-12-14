@@ -62,6 +62,30 @@ const panels = {
 };
 
 let hidden = [], csrf = "", lastGood = null;
+let opened = null;   // the hidden panel whose problems are listed under the summary line
+
+// One line: how many problems each panel has. The details live in the panels, so they aren't repeated
+// here; a hidden panel still counts, and pressing it lists its problems.
+function drawAlarm(problems) {
+  const counts = new Map();
+  for (const p of problems) counts.set(p.panel, [...(counts.get(p.panel) ?? []), p]);
+  if (!hidden.includes(opened) || !counts.has(opened)) opened = null;
+  const chips = [...counts].map(([key, list]) => {
+    const off = hidden.includes(key);
+    const chip = el("button", "chip", dot(list.some((p) => p.level === "bad") ? "bad" : "warn"),
+      `${panels[key].title} ${list.length}${off ? " (hidden)" : ""}`);
+    chip.type = "button";
+    chip.addEventListener("click", () => {
+      if (!off) { document.getElementById(`panel-${key}`)?.scrollIntoView({ behavior: "smooth" }); return; }
+      opened = opened === key ? null : key;
+      drawAlarm(problems);
+    });
+    return chip;
+  });
+  $("#alarm").replaceChildren(el("div", "chips", el("b", "", "Needs attention:"), ...chips),
+    ...(opened ? counts.get(opened).map((p) => el("div", "", dot(p.level), p.text)) : []));
+  $("#alarm").hidden = problems.length === 0;
+}
 
 function showError(message) {
   $("#error").textContent = message;
@@ -81,12 +105,11 @@ function draw(overview) {
       box.append(el("div", "age", `read ${when(s.at)}`));
       if (s.value !== null) box.append(...panel.body(s.value));
     }
+    box.id = `panel-${key}`;
     shown.push(box);
   }
   $("#panels").replaceChildren(...shown);
-  // Hidden panels still raise the alarm.
-  $("#alarm").replaceChildren(...overview.problems.map((p) => el("div", "", dot(p.level), p.text)));
-  $("#alarm").hidden = overview.problems.length === 0;
+  drawAlarm(overview.problems);
 }
 
 async function api(url, options) {

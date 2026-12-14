@@ -26,4 +26,7 @@
 .ctr { margin: 8px 0; }
 .ctr small { display: block; color: var(--muted); }
 .room code { display: block; overflow-wrap: anywhere; font-size: 0.75rem; color: var(--warn); }
+.box.summary { margin-top: 12px; padding: 8px 12px; border-color: var(--bad); }
+.chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.room button.chip { background: transparent; color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; cursor: pointer; }
 #toggles label { display: inline-flex; gap: 6px; margin: 8px 16px 0 0; }
