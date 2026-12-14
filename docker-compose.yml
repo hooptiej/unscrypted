@@ -81,12 +81,16 @@ services:
       - UNSCRYPTED_DASH_HOST=${UNSCRYPTED_DASH_HOST:-}
       - UNSCRYPTED_DASH_URL=${UNSCRYPTED_DASH_URL:-}
       - UNSCRYPTED_ADMIN_URL=${UNSCRYPTED_ADMIN_URL:-}
+      # The control room's collector (empty = not set up), e.g. http://127.0.0.1:8195
+      - UNSCRYPTED_COLLECTOR_URL=${UNSCRYPTED_COLLECTOR_URL:-}
       # Extra debug logging (empty = off), e.g. HAP-NodeJS:Camera*,HAP-NodeJS:EventedHTTPServer*.
       - DEBUG=${UNSCRYPTED_DEBUG:-}
 
   # Optional control room collector (#128): off unless .env sets COMPOSE_PROFILES=collector.
-  # Needs config/collector.json (see collector.example.json) and secrets/collector_token.
-  # Root, because the Docker socket is root-owned, which is why it is its own service.
+  # Needs config/collector.json (see collector.example.json), secrets/collector_token and
+  # secrets-collector/nas_key (empty file if there is no NAS to read).
+  # Root, because the Docker socket is root-owned, which is why it is its own service. The socket
+  # alone is full control of the host, so treat this container as trusted as the host itself.
   collector:
     profiles: ["collector"]
     image: "unscrypted:${UNSCRYPTED_VERSION:?set UNSCRYPTED_VERSION to a release (e.g. 0.1.15) in .env}"
@@ -102,3 +106,13 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
       - ./config/collector.json:/config/collector.json:ro
       - ./secrets/collector_token:/run/secrets/collector_token:ro
+      # Kept out of ./secrets so the main container never sees the NAS key.
+      - ./secrets-collector/nas_key:/run/secrets/nas_key:ro
+      - /dev:/dev:ro
+    # smartctl needs these; the cgroup rules give read access to SATA (8) and NVMe (259) disks.
+    cap_add: ["SYS_RAWIO", "SYS_ADMIN"]
+    device_cgroup_rules: ["b 8:* r", "b 259:* r"]
+    environment:
+      - UNSCRYPTED_NAS_URL=${UNSCRYPTED_NAS_URL:-}
+      - UNSCRYPTED_NAS_FINGERPRINT=${UNSCRYPTED_NAS_FINGERPRINT:-}
+      - UNSCRYPTED_NAS_IFACE=${UNSCRYPTED_NAS_IFACE:-}

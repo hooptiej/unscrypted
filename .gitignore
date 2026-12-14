@@ -44,3 +44,4 @@ qr*.png
 
 # agent worktrees
 .claude/
+secrets-collector/

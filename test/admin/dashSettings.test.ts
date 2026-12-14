@@ -358,3 +358,16 @@ test("#14: GET says why Constructicon fonts aren't available; a good address + t
     await fetch(b + "/api/dash/settings", { method: "PUT" }).catch(() => undefined);
   }
 });
+
+test("the control room needs a sign-in, and says so when the collector isn't set up", async () => {
+  assert.equal((await fetch(base + "/api/control-room")).status, 401);
+  const page = await fetch(base + "/control-room", { redirect: "manual" });
+  assert.equal(page.status, 302);
+  assert.equal(page.headers.get("location"), "/?next=%2Fcontrol-room#/login");
+  const s = await login();
+  const r = await fetch(base + "/api/control-room", { headers: { cookie: s.cookie } });
+  assert.equal(r.status, 503);
+  assert.match(((await r.json()) as { error: { happened: string } }).error.happened, /isn't set up/);
+  const bad = await fetch(base + "/api/control-room/hidden", { method: "PUT", headers: { cookie: s.cookie }, body: "{}" });
+  assert.equal(bad.status, 403);
+});

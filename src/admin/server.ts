@@ -30,6 +30,7 @@ import { streamNames } from "../shared/streams";
 import { loadSettings, saveSettings, applySettingsEdit, effectiveCameras, GRID_MAX, FONT_FILE } from "../dash/settings";
 import { listFonts, FONT_MIME, SYSTEM_FONTS } from "../dash/fonts";
 import { ConstructiconFonts, cachedFontFile } from "./constructicon";
+import { ControlRoomDeps, fetchOverview, loadHidden, saveHidden } from "./controlRoom";
 
 type Applied = Extract<ToAdmin, { type: "applied" }>;
 type BridgeRequest = { type: "apply"; name: string; isNew: boolean } | { type: "remove"; name: string } | { type: "restart-bridge" } | { type: "reload-go2rtc" } | { type: "apply-defaults" };
@@ -57,6 +58,8 @@ export interface AdminDeps {
   dash?: { dir: string; port: number; url: string | null; host?: string };
   /** The Constructicon font list (#14): where the read-only token file is. Default /run/secrets/constructicon_token. */
   constructicon?: { tokenFile: string; fetchImpl?: typeof fetch };
+  /** The control room (#128): the collector's address ("" = not set up) and where hidden panels are saved. */
+  controlRoom?: ControlRoomDeps;
   log?: Logger;
 }
 
@@ -72,7 +75,8 @@ export const PREBUFFER_FIELDS = ["rtspMain", "host", "rtspPort", "rtspUser", "rt
 const COOKIE = "unscrypted_admin";
 const APPLY_TIMEOUT_MS = 10_000;
 const STATIC: Record<string, string> = { "/": "index.html", "/index.html": "index.html", "/app.js": "app.js", "/style.css": "style.css",
-  "/dash-settings.js": "dash-settings.js", "/dash-settings.css": "dash-settings.css" };
+  "/dash-settings.js": "dash-settings.js", "/dash-settings.css": "dash-settings.css",
+  "/control-room.js": "control-room.js", "/control-room.css": "control-room.css" };
 /** Homedash's one-screen settings page (owner Q8 = b), its own page behind the admin sign-in. */
 export const DASH_SETTINGS_PATH = "/dash-settings";
 const MIME: Record<string, string> = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8" };
@@ -111,6 +115,7 @@ export function createAdminServer(d: AdminDeps): http.Server {
   const log = d.log ?? new Logger("admin");
   const dash = d.dash ?? { dir: "/data/dash", port: 8180, url: null };
   const dashSettingsFile = path.join(dash.dir, "settings.json");
+  const room = d.controlRoom ?? { url: "", tokenFile: "/run/secrets/collector_token", settingsFile: path.join(path.dirname(dash.dir), "control-room.json") };
   /** The wall tile's stream choice (#87) for each camera name; a camera the dashboard hasn't heard of plays main. */
   const dashStreamsFor = (names: string[]): Record<string, "main" | "sub"> =>
     Object.fromEntries(effectiveCameras(loadSettings(dashSettingsFile).settings, names).map((c) => [c.camera, c.stream]));
@@ -319,6 +324,19 @@ export function createAdminServer(d: AdminDeps): http.Server {
         res.writeHead(200, { "content-type": MIME[".html"] });
         return res.end(body.replace(/__TITLE__/g, d.title.replace(/^unscrypted admin/, "Homedash settings")));
       }
+      if (method === "GET" && url.pathname === "/control-room") {
+        attempted = "Open the control room";
+        if (!sessionOf(req)) {
+          return json(res, 302, { error: { attempted, happened: "The control room needs the admin password, and you're not signed in.", changed: "Nothing.", next: "Sign in; you'll come straight back here." } },
+            { location: "/?next=%2Fcontrol-room#/login" });
+        }
+        let body: string;
+        try { body = fs.readFileSync(path.join(d.webRoot, "control-room.html"), "utf8"); } catch (err) {
+          throw new UserError({ attempted, happened: `The control room page is missing from this build (${(err as Error).message}).`, changed: "Nothing.", next: "Rebuild the image (the Dockerfile must copy web/ into it)." }, 500);
+        }
+        res.writeHead(200, { "content-type": MIME[".html"] });
+        return res.end(body.replace(/__TITLE__/g, d.title.replace(/^unscrypted admin/, "Control room")));
+      }
       if (method === "GET" && STATIC[url.pathname]) {
         attempted = "Load the admin pane";
         const file = path.join(d.webRoot, STATIC[url.pathname]);
@@ -463,6 +481,17 @@ export function createAdminServer(d: AdminDeps): http.Server {
         const body = await readJson(req, attempted);
         const { status, json: result } = await dashCheck(attempted, { check: body?.check, build: body?.build });
         return json(res, status, result);
+      }
+
+      if (url.pathname === "/api/control-room" && method === "GET") {
+        attempted = "Read the control room";
+        return json(res, 200, { overview: await fetchOverview(room), hidden: loadHidden(room.settingsFile) });
+      }
+
+      if (url.pathname === "/api/control-room/hidden" && method === "PUT") {
+        attempted = "Save the control room panels";
+        const body = (await readJson(req, attempted)) as { hidden?: unknown } | null;
+        return json(res, 200, { hidden: saveHidden(room.settingsFile, body?.hidden) });
       }
 
       if (url.pathname === "/api/status" && method === "GET") {

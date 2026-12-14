@@ -1,1 +1,1 @@
-{ "projects": [ { "name": "unscrypted", "containers": ["unscrypted"] } ] }
+{ "projects": [ { "name": "unscrypted", "containers": ["unscrypted"] } ], "disks": ["/dev/sda"] }

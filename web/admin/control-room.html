@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>__TITLE__</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/control-room.css">
+  <script type="module" src="/control-room.js"></script>
+</head>
+<body>
+  <main class="room">
+    <div class="head"><a href="/">&larr; Admin</a><h1>Control room</h1><span id="age" role="status">Reading&hellip;</span></div>
+    <div id="error" class="box alarm" role="alert" hidden></div>
+    <div id="alarm" class="box summary" hidden></div>
+    <div class="grid" id="panels"></div>
+    <details class="box"><summary>Show or hide panels</summary><div id="toggles"></div></details>
+    <footer class="build muted" id="build"></footer>
+  </main>
+  <noscript><p class="err">The control room needs JavaScript switched on.</p></noscript>
+</body>
+</html>
