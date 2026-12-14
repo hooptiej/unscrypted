@@ -88,6 +88,14 @@ ADD --checksum=sha256:${GO2RTC_SHA256} \
 RUN chmod 0755 /usr/local/bin/go2rtc \
     && /usr/local/bin/go2rtc -version | grep -F "go2rtc version ${GO2RTC_VERSION} "
 
+# librespeed-cli, for the control room's speed meter (#128). Pinned version + checksum, like go2rtc.
+ARG LIBRESPEED_VERSION=1.0.15
+ARG LIBRESPEED_SHA256=78c94e6e9cdd69bc4c3fb393ef12a132363a0e9b3f725c5cfd193de5b66e11de
+ADD --checksum=sha256:${LIBRESPEED_SHA256} \
+    https://github.com/librespeed/speedtest-cli/releases/download/v${LIBRESPEED_VERSION}/librespeed-cli_${LIBRESPEED_VERSION}_linux_amd64.tar.gz /tmp/librespeed.tgz
+RUN tar -xzf /tmp/librespeed.tgz -C /usr/local/bin librespeed-cli && rm /tmp/librespeed.tgz \
+    && librespeed-cli --version
+
 # The admin pane's and dashboard's pages, scripts and styles (the servers read <dist>/../web/*).
 COPY web ./web
 

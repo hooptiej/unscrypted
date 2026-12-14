@@ -2,14 +2,16 @@
 import { Snapshot } from "./reading";
 import { ProjectState } from "./docker";
 import { Disk } from "./disks";
+import { SpeedState } from "./speed";
 import { Machine, Notices, Storage } from "./nasRead";
 
 /** A null source means the NAS connection isn't set up. */
 export interface Overview {
   projects: Snapshot<ProjectState[]>; machine: Snapshot<Machine> | null; storage: Snapshot<Storage> | null;
-  notices: Snapshot<Notices> | null; disks: Snapshot<Disk[]>; problems: Problem[];
+  notices: Snapshot<Notices> | null; disks: Snapshot<Disk[]>;
+  speed: Snapshot<SpeedState>; problems: Problem[];
 }
-export interface Problem { level: "bad" | "warn"; panel: "machine" | "storage" | "disks" | "projects" | "notices"; text: string }
+export interface Problem { level: "bad" | "warn"; panel: "speed" | "machine" | "storage" | "disks" | "projects" | "notices"; text: string }
 
 export function findProblems(o: Omit<Overview, "problems">): Problem[] {
   const out: Problem[] = [];
@@ -34,5 +36,8 @@ export function findProblems(o: Omit<Overview, "problems">): Problem[] {
   for (const a of o.notices?.value?.alerts ?? []) {
     if (["EMERGENCY", "ALERT", "CRITICAL", "ERROR"].includes(a.level)) add("bad", "notices", a.text);
   }
+  const sp = o.speed.value;
+  if (sp?.online === false) add("bad", "speed", "No internet.");
+  else if (sp?.failure) add("warn", "speed", `Speed test failed: ${sp.failure.why}`);
   return out.sort((a, b) => (a.level === b.level ? 0 : a.level === "bad" ? -1 : 1));
 }

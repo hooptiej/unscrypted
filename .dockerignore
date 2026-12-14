@@ -17,3 +17,4 @@ run.*
 qr*.png
 secrets
 secrets-collector/
+data-collector/
