@@ -490,6 +490,17 @@ function showKnob(id) {
 }
 
 /* ---------- load and save ---------- */
+// The speed slider's steps, matching the collector's list.
+const SPEED_STEPS = [10, 15, 30, 60, 180, 360, 720, 1440, 0];
+const SPEED_NAMES = ["every 10 minutes", "every 15 minutes", "every 30 minutes", "every hour", "every 3 hours", "every 6 hours",
+  "every 12 hours", "once a day", "only after the connection comes back"];
+function speedNote() {
+  const i = Number($("speedEvery").value), plan = Number($("speedPlan").value);
+  // A test is about 10 s flat out each way.
+  const perDay = SPEED_STEPS[i] && plan ? ` About ${Math.ceil((1440 / SPEED_STEPS[i]) * plan * 1.05 * 10 / 8 / 1000)} GB of data a day.` : "";
+  $("speedNote").textContent = `Tests ${SPEED_NAMES[i]}.${perDay}`;
+}
+
 function render(data) {
   loaded = data;
   dashUrl = data.dashUrl || dashUrl;
@@ -516,6 +527,10 @@ function render(data) {
   $("reload").value = s.reloadMinutes;
   $("poll").value = s.pollSeconds;
   $("grace").value = s.offlineGraceSeconds;
+  const sp = s.speed || { everyMinutes: 360, planMbit: 0 };
+  $("speedEvery").value = Math.max(0, SPEED_STEPS.indexOf(sp.everyMinutes));
+  $("speedPlan").value = sp.planMbit;
+  speedNote();
   const glow = s.glow || { intensity: 0, size: 0 };
   for (const [id, key] of GLOW_KNOBS) { $(id).value = glow[key] ?? 0; showKnob(id); }
   const pulse = s.pulse || { speed: 0, strength: 0 };
@@ -544,6 +559,7 @@ function payload() {
     idleSeconds: $("idle").value, reloadMinutes: $("reload").value, pollSeconds: $("poll").value, offlineGraceSeconds: $("grace").value,
     glow: { intensity: $("glowIntensity").value, size: $("glowSize").value },
     pulse: { speed: $("pulseSpeed").value, strength: $("pulseStrength").value },
+    speed: { everyMinutes: SPEED_STEPS[Number($("speedEvery").value)], planMbit: Number($("speedPlan").value) },
     // #109: the whole edited status-light tree (it carries each light's build page and link)
     services,
   };
@@ -620,3 +636,6 @@ async function init() {
   startIdleReturn(d.settings.idleSeconds);
 }
 void init();
+
+$("speedEvery").addEventListener("input", speedNote);
+$("speedPlan").addEventListener("input", speedNote);

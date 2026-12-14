@@ -53,6 +53,13 @@
 
   <div class="col">
     <section>
+      <h2>Internet speed</h2>
+      <div class="row"><label for="speedEvery">How often to test</label><input type="range" id="speedEvery" min="0" max="8" step="1" aria-describedby="speedNote"></div>
+      <p class="hint" id="speedNote"></p>
+      <div class="row"><label for="speedPlan">Your line speed (Mbit/s, 0 = automatic)</label><input type="number" id="speedPlan" min="0" max="100000"></div>
+    </section>
+
+    <section>
       <h2>Cameras</h2>
       <div class="camhead"><span>Label on the dashboard</span><span>HomeKit name</span><span>Shown</span><span>Dashboard stream</span><span></span></div>
       <div id="cams"></div>

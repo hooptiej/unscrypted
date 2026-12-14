@@ -371,3 +371,11 @@ test("the control room needs a sign-in, and says so when the collector isn't set
   const bad = await fetch(base + "/api/control-room/hidden", { method: "PUT", headers: { cookie: s.cookie }, body: "{}" });
   assert.equal(bad.status, 403);
 });
+
+test("speed settings are saved and odd values refused", async () => {
+  const s = await login();
+  assert.equal((await put({ speed: { everyMinutes: 60, planMbit: 300 } }, s)).status, 200);
+  assert.deepEqual(JSON.parse(fs.readFileSync(settingsFile, "utf8")).speed, { everyMinutes: 60, planMbit: 300 });
+  assert.equal((await put({ speed: { everyMinutes: 7, planMbit: 300 } }, s)).status, 400);
+  assert.equal((await put({ speed: { everyMinutes: 60, planMbit: -1 } }, s)).status, 400);
+});
