@@ -45,15 +45,18 @@ WORKDIR /app
 # or https://qa.debian.org/madison.php?package=ffmpeg&s=bookworm,bookworm-security&text=on
 ARG FFMPEG_VERSION=7:5.1.9-0+deb12u1
 ARG FONTS_DEJAVU_VERSION=2.37-6
+# smartctl, for the control room collector's disk health (#128).
+ARG SMARTMONTOOLS_VERSION=7.3-1+b1
 RUN apt-get update \
     && { apt-get install -y --no-install-recommends \
             "ffmpeg=${FFMPEG_VERSION}" "fonts-dejavu-core=${FONTS_DEJAVU_VERSION}" \
+            "smartmontools=${SMARTMONTOOLS_VERSION}" \
         || { echo; \
              echo "unscrypted build: a pinned apt package is no longer on the Debian mirror (#124)."; \
-             echo "Pinned: ffmpeg=${FFMPEG_VERSION}  fonts-dejavu-core=${FONTS_DEJAVU_VERSION}"; \
+             echo "Pinned: ffmpeg=${FFMPEG_VERSION}  fonts-dejavu-core=${FONTS_DEJAVU_VERSION}  smartmontools=${SMARTMONTOOLS_VERSION}"; \
              echo "Versions the mirror has now (use the Candidate line):"; \
-             apt-cache policy ffmpeg fonts-dejavu-core; \
-             echo "Fix: set ARG FFMPEG_VERSION / FONTS_DEJAVU_VERSION in the Dockerfile to the Candidate, rebuild."; \
+             apt-cache policy ffmpeg fonts-dejavu-core smartmontools; \
+             echo "Fix: set ARG FFMPEG_VERSION / FONTS_DEJAVU_VERSION / SMARTMONTOOLS_VERSION in the Dockerfile to the Candidate, rebuild."; \
              exit 1; }; } \
     && rm -rf /var/lib/apt/lists/*
 

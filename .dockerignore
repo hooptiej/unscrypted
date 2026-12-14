@@ -16,3 +16,4 @@ docs
 run.*
 qr*.png
 secrets
+secrets-collector/
