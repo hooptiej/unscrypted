@@ -83,3 +83,22 @@ services:
       - UNSCRYPTED_ADMIN_URL=${UNSCRYPTED_ADMIN_URL:-}
       # Extra debug logging (empty = off), e.g. HAP-NodeJS:Camera*,HAP-NodeJS:EventedHTTPServer*.
       - DEBUG=${UNSCRYPTED_DEBUG:-}
+
+  # Optional control room collector (#128): off unless .env sets COMPOSE_PROFILES=collector.
+  # Needs config/collector.json (see collector.example.json) and secrets/collector_token.
+  # Root, because the Docker socket is root-owned, which is why it is its own service.
+  collector:
+    profiles: ["collector"]
+    image: "unscrypted:${UNSCRYPTED_VERSION:?set UNSCRYPTED_VERSION to a release (e.g. 0.1.15) in .env}"
+    container_name: unscrypted-collector
+    restart: unless-stopped
+    entrypoint: ["node", "dist/collector/main.js"]
+    user: "0:0"
+    healthcheck:
+      disable: true
+    ports:
+      - "127.0.0.1:${UNSCRYPTED_COLLECTOR_PORT:-8195}:8195"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./config/collector.json:/config/collector.json:ro
+      - ./secrets/collector_token:/run/secrets/collector_token:ro
