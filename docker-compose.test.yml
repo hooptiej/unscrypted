@@ -28,3 +28,6 @@ services:
       # Page-only fast loop on the test instance: edit web/dash on the box, reload the browser, no
       # rebuild. Test only; prod keeps the page baked into the image.
       - ./web/dash:/app/web/dash:ro
+  collector:
+    image: "unscrypted:${UNSCRYPTED_VERSION:?set UNSCRYPTED_VERSION in .env}-test"
+    container_name: unscrypted-test-collector
