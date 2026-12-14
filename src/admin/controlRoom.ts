@@ -2,7 +2,7 @@
 import * as fs from "fs";
 import { UserError } from "../shared/errors";
 
-export const PANELS = ["machine", "network", "storage", "disks", "projects", "notices"] as const;
+export const PANELS = ["speed", "machine", "network", "storage", "disks", "projects", "notices"] as const;
 export interface ControlRoomDeps { url: string; tokenFile: string; settingsFile: string; fetchImpl?: typeof fetch }
 
 export function loadHidden(file: string): string[] {

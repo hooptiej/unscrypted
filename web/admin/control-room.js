@@ -25,6 +25,11 @@ const spark = (data) => {
 const mbit = (series) => (series.length ? `${(series[series.length - 1] / 1000).toFixed(1)} Mbit/s` : "?");
 
 const panels = {
+  speed: { title: "Internet speed", source: "speed", body: (s) => [
+    row("Connection", s.online === false ? "down" : s.testing ? "testing…" : "up"),
+    ...(s.last ? [row("Down", `${s.last.down} Mbit/s`), row("Up", `${s.last.up} Mbit/s`), row("Ping", `${s.last.ping} ms`), row("Tested", when(s.last.at)),
+      spark(s.history.map((h) => h.down))] : [el("p", "", "Not tested yet.")]),
+    ...(s.failure ? [el("p", "warnline", `Last test failed: ${s.failure.why}`)] : [])] },
   machine: { title: "Machine", source: "machine", body: (m) => [
     row("CPU", `${last(m.cpu)}%`), spark(m.cpu),
     row("CPU temperature", `${last(m.cpuTemp)} °C`),
