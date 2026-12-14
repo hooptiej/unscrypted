@@ -210,6 +210,7 @@ export class DashRuntime {
       fonts: { ui: f.ui, clock: f.clock },
       glow: { intensity: s.glow.intensity, size: s.glow.size },
       pulse: { speed: s.pulse.speed, strength: s.pulse.strength },
+      speedPlan: s.speed.planMbit,
     };
   }
 

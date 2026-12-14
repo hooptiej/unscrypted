@@ -687,3 +687,29 @@ function tick() {
 }
 tick();
 setInterval(tick, 1000);
+
+/* #128: the speed meter. Only numbers computed here go into the markup; text goes in as text. */
+function drawSpeed(s) {
+  const box = document.getElementById("speed");
+  const say = !s.setUp ? "Speed meter not set up" : s.error ? `Speed meter unreachable: ${s.error}`
+    : s.online === false ? "No internet" : s.testing ? "Testing…" : s.down === null ? (s.failed ? "Speed test failed" : "Not tested yet") : "";
+  const max = cfg.speedPlan || Math.max(100, Math.ceil((s.down || 0) / 100) * 100);
+  const part = say && s.down === null ? 0 : Math.min(1, (s.down || 0) / max);
+  const angle = Math.PI * (1 - part), x = 100 + 70 * Math.cos(angle), y = 100 - 70 * Math.sin(angle);
+  box.classList.toggle("bad", s.online === false);
+  box.innerHTML = `<svg viewBox="0 0 200 110"><path class="arc" d="M20 100 A80 80 0 0 1 180 100"/><line x1="100" y1="100" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"/></svg>`;
+  const big = document.createElement("div"), small = document.createElement("div");
+  big.className = "v"; big.textContent = say || `${Math.round(s.down)} Mbit/s`;
+  small.className = "mute";
+  small.textContent = s.down === null || !s.at ? "" : `up ${Math.round(s.up)} · ${new Date(s.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}${s.failed ? " · last test failed" : ""}`;
+  box.append(big, small);
+}
+async function pollSpeed() {
+  try {
+    const r = await fetch("/api/speed", { cache: "no-store" });
+    if (!r.ok) throw new Error(`it answered ${r.status}`);
+    drawSpeed(await r.json());
+  } catch (e) { drawSpeed({ setUp: true, error: e.message, down: null }); }
+  setTimeout(pollSpeed, 10_000);
+}
+pollSpeed();

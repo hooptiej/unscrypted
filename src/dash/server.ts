@@ -34,6 +34,8 @@ export interface PublicConfig {
   glow: { intensity: number; size: number };
   /** New-build pulse knobs (#103), percents from -100 to +100; 0 = the standard breath. */
   pulse: { speed: number; strength: number };
+  /** Top of the speed dial in Mbit/s (#128); 0 = scale to the result. */
+  speedPlan: number;
 }
 
 export interface DashDeps {
@@ -45,6 +47,8 @@ export interface DashDeps {
   state: () => unknown;
   /** Stream names the open page may play: main/sub of every camera in config.json. */
   allowedStreams: () => Set<string>;
+  /** The speed meter's figures (#128); absent = not set up. */
+  speed?: () => Promise<unknown>;
   go2rtcInfo: () => { state: string; lastError: string | null; nextRetryAt: number | null };
   /** The slideshow list (opaque ids only) and why it's short or empty. */
   photos: () => { items: { id: string; v: number }[]; album: string; rotateSeconds: number; error: string | null };
@@ -235,6 +239,7 @@ export function createDashServer(d: DashDeps): http.Server {
       }
       if (url.pathname === "/api/config") return json(res, 200, d.publicConfig());
       if (url.pathname === "/api/state") return json(res, 200, d.state());
+      if (url.pathname === "/api/speed") return json(res, 200, d.speed ? await d.speed() : { setUp: false });
       if (url.pathname === "/api/photos") return json(res, 200, d.photos());
       if (url.pathname.startsWith("/fonts/")) {
         attempted = "Load a dashboard font";

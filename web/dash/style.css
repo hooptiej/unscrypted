@@ -46,7 +46,7 @@ video-stream .info,video-stream .controls,video-stream .mode,video-stream .statu
 .wx .wxt{font-size:calc(60*var(--u));line-height:1}
 .wx .wxl{font-size:calc(26*var(--u));color:#8b9275;line-height:1.25}
 
-.right{grid-column:2;grid-row:1;display:grid;grid-template-rows:auto auto 1fr;row-gap:calc(12*var(--u));
+.right{grid-column:2;grid-row:1;display:grid;grid-template-rows:auto auto auto 1fr;row-gap:calc(12*var(--u));
   align-content:start;min-height:0}
 .photo{aspect-ratio:3/4;background:#1c2312;border:calc(2*var(--u)) solid #232818;
   border-radius:calc(10*var(--u));overflow:hidden}
@@ -120,3 +120,9 @@ video-stream .info,video-stream .controls,video-stream .mode,video-stream .statu
   cursor:pointer;border-bottom:calc(2*var(--u)) dotted #4a3d28}
 .svc .why:hover,.svc .why:focus-visible{color:#c49a5c}
 .svc .whyfull{margin:calc(2*var(--u)) 0 calc(6*var(--u)) calc(22*var(--u));font-size:calc(17*var(--u));line-height:1.35;color:#a08560;white-space:normal}
+/* #128: the speed meter under the status lights. */
+.speed{text-align:center;font-size:calc(30*var(--u))}
+.speed svg{width:60%;display:block;margin:0 auto}
+.speed .arc{fill:none;stroke:#3f4a28;stroke-width:12}
+.speed line{stroke:#a3b83f;stroke-width:5;stroke-linecap:round}
+.speed.bad{color:#d9a441}
