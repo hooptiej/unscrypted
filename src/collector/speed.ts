@@ -34,3 +34,8 @@ export function runTest(server: string): Promise<string> {
       (err, out, errOut) => (err ? reject(new Error(errOut.trim().split("\n").pop() || err.message)) : resolve(out)));
   });
 }
+
+/** What the open wall may see: figures only, no failure detail and no history. */
+export function summary(s: SpeedState) {
+  return { online: s.online, testing: s.testing, down: s.last?.down ?? null, up: s.last?.up ?? null, at: s.last?.at ?? null, failed: Boolean(s.failure) };
+}
