@@ -59,4 +59,4 @@ async function read(): Promise<Overview> {
 }
 
 // Always 8195 inside the container; compose chooses the host port.
-createServer(token, read, () => keeper.state()).listen(8195, "0.0.0.0", () => console.log(`collector listening (${projectList.length} projects, ${diskList.length} disks, NAS ${nas ? "set up" : "not set up"})`));
+createServer(token, read, () => keeper.state(), () => keeper.request()).listen(8195, "0.0.0.0", () => console.log(`collector listening (${projectList.length} projects, ${diskList.length} disks, NAS ${nas ? "set up" : "not set up"})`));

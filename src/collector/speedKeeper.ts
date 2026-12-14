@@ -30,6 +30,16 @@ export class SpeedKeeper {
     return { online: this.online, testing: this.testing, last: this.last, failure: this.failure, history: this.history, everyMinutes: this.d.everyMinutes() };
   }
 
+  /** The wall's "Check now". Starts a test and returns null, or says why it can't. */
+  request(): string | null {
+    if (this.testing) return "A test is already running.";
+    if (this.online === false) return "There's no internet connection to test.";
+    // The wall is open to the whole network and a test moves a lot of data, so not back to back.
+    if (this.tried !== null && this.now() - this.tried < 60_000) return "A test ran less than a minute ago. Try again shortly.";
+    void this.test();
+    return null;
+  }
+
   async tick(): Promise<void> {
     const up = await this.d.probe();
     if (up && this.online === false) this.backAt = this.now();

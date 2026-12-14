@@ -38,3 +38,18 @@ test("a failure is kept until a good test, and history survives a restart", asyn
   const again = new SpeedKeeper({ file, now: () => c.t, probe: async () => true, everyMinutes: () => 10, run: async () => "[]" });
   assert.equal(again.state().history.length, 1);
 });
+
+test("check now runs one test, at most once a minute, and says why not", async () => {
+  const { c, keeper, after } = make(0);
+  await after(0);
+  assert.equal(keeper.request(), null);
+  assert.match(keeper.request()!, /already running/);
+  await new Promise((r) => setImmediate(r));
+  assert.equal(c.runs, 1);
+  assert.match(keeper.request()!, /minute/);
+  await after(61);
+  assert.equal(keeper.request(), null);
+  await new Promise((r) => setImmediate(r));
+  c.up = false; await after(61);
+  assert.match(keeper.request()!, /no internet/);
+});

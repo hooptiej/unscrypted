@@ -703,13 +703,40 @@ function drawSpeed(s) {
   small.className = "mute";
   small.textContent = s.down === null || !s.at ? "" : `up ${Math.round(s.up)} · ${new Date(s.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}${s.failed ? " · last test failed" : ""}`;
   box.append(big, small);
+  if (s.setUp && !s.error && s.online !== false) {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = s.testing ? "Testing\u2026" : "Check now"; b.disabled = Boolean(s.testing);
+    b.addEventListener("click", () => void checkSpeed(b));
+    box.append(b);
+  }
 }
-async function pollSpeed() {
+async function checkSpeed(button) {
+  button.disabled = true;
+  try {
+    const r = await fetch("/api/speed/test", { method: "POST", headers: { "x-dash-action": "speedtest" }, cache: "no-store" });
+    const body = await r.json().catch(() => null);
+    if (!r.ok) throw new Error(body && body.error ? body.error.happened : `the dashboard answered ${r.status}`);
+    setNotice("speed", null);
+    button.textContent = "Testing\u2026";
+    setTimeout(() => void showSpeed(), 1000);
+  } catch (err) {
+    setNotice("speed", `No speed test started: ${err.message}`);
+    setTimeout(() => setNotice("speed", null), 10_000);
+    button.disabled = false;
+  }
+}
+let speedAgain = 0;
+/* One timer only: a test in progress is checked every 2 s, otherwise every 10. */
+async function showSpeed() {
+  clearTimeout(speedAgain);
+  let next = 10_000;
   try {
     const r = await fetch("/api/speed", { cache: "no-store" });
     if (!r.ok) throw new Error(`it answered ${r.status}`);
-    drawSpeed(await r.json());
+    const speed = await r.json();
+    drawSpeed(speed);
+    if (speed.testing) next = 2000;
   } catch (e) { drawSpeed({ setUp: true, error: e.message, down: null }); }
-  setTimeout(pollSpeed, 10_000);
+  speedAgain = setTimeout(showSpeed, next);
 }
-pollSpeed();
+showSpeed();

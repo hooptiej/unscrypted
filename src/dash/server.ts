@@ -49,6 +49,8 @@ export interface DashDeps {
   allowedStreams: () => Set<string>;
   /** The speed meter's figures (#128); absent = not set up. */
   speed?: () => Promise<unknown>;
+  /** The wall's "Check now": null when a test started, else why not. */
+  startSpeed?: () => Promise<string | null>;
   go2rtcInfo: () => { state: string; lastError: string | null; nextRetryAt: number | null };
   /** The slideshow list (opaque ids only) and why it's short or empty. */
   photos: () => { items: { id: string; v: number }[]; album: string; rotateSeconds: number; error: string | null };
@@ -148,7 +150,9 @@ export function createDashServer(d: DashDeps): http.Server {
       const pulseWrite = Boolean(pulsePath?.[1]) && method === "POST";
       // #109: the on-demand check is a POST too (it changes nothing, but runs a probe the settings page asked for).
       const checkPost = url.pathname === "/api/check" && method === "POST";
-      if (method !== "GET" && method !== "HEAD" && !pulseWrite && !checkPost) {
+      // #128: the wall's "Check now" starts a speed test.
+      const speedPost = url.pathname === "/api/speed/test" && method === "POST";
+      if (method !== "GET" && method !== "HEAD" && !pulseWrite && !checkPost && !speedPost) {
         throw new UserError({ attempted, happened: "The dashboard is watch-only: it never changes anything.", changed: "Nothing.",
           next: "Change dashboard settings in the admin pane (needs the admin password)." }, 405);
       }
@@ -189,6 +193,14 @@ export function createDashServer(d: DashDeps): http.Server {
         const build = optionalText(body, "build", 80, attempted);
         const note = optionalText(body, "note", 200, attempted);
         return json(res, 200, { ok: true, lamp, ...api.set(lamp, body.on, { build, note }) });
+      }
+      if (speedPost) {
+        // Only from the dashboard's own page: a cross-site form can't send this header.
+        const attempted = "Run a speed test";
+        if (req.headers["x-dash-action"] !== "speedtest") throw new UserError({ attempted, happened: "This address is only for the dashboard's own button.", changed: "Nothing.", next: "Tap Check now on the dashboard." }, 400);
+        const why = d.startSpeed ? await d.startSpeed() : "The speed meter isn't set up.";
+        if (why) throw new UserError({ attempted, happened: why, changed: "Nothing.", next: "Wait a moment and tap it again." }, 409);
+        return json(res, 202, { ok: true });
       }
       if (url.pathname === "/api/check") {
         // #109: run one status-light check as entered on the admin settings page's Test button, and

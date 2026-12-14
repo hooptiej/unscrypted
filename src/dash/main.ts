@@ -12,7 +12,7 @@ import { DashRuntime } from "./runtime";
 import { checkToDash, FromDash } from "./ipc";
 import { Logger } from "../logger";
 import { parseBaseUrl } from "./settings";
-import { readSpeed } from "./speed";
+import { readSpeed, startSpeed } from "./speed";
 
 const log = new Logger("dash");
 const hapOff = process.env.UNSCRYPTED_HAP === "off";
@@ -118,6 +118,7 @@ const server = createDashServer({
   publicConfig: () => rt.publicConfig(), state: () => rt.state(), allowedStreams: () => rt.allowedStreams(), camerasLoaded: () => rt.camerasLoaded,
   go2rtcInfo: () => rt.bridge?.go2rtc ?? { state: "unknown", lastError: "the bridge hasn't reported yet", nextRetryAt: null },
   speed: () => readSpeed({ url: process.env.UNSCRYPTED_COLLECTOR_URL || "" }),
+  startSpeed: () => startSpeed({ url: process.env.UNSCRYPTED_COLLECTOR_URL || "" }),
   photos: () => rt.photoList(), photoFile: (id) => rt.photos.file(id), fontsDir: path.join(dir, "fonts"), pulse: rt.pulseApi(), bridge: () => rt.bridge, log,
 });
 listenDash(server, host, port).then(
