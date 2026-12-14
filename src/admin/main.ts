@@ -51,6 +51,7 @@ const server = createAdminServer({
   // The bridge passes the dashboard's folder and port; UNSCRYPTED_DASH_URL only when it lives elsewhere.
   dash: { dir: process.env.UNSCRYPTED_DASH_DIR || "/data/dash", port: Number(process.env.UNSCRYPTED_DASH_PORT ?? 8180), url: dashUrl.url, host: process.env.UNSCRYPTED_DASH_HOST || "0.0.0.0" },
   constructicon: { tokenFile: process.env.UNSCRYPTED_CONSTRUCTICON_TOKEN_FILE || "/run/secrets/constructicon_token" },
+  controlRoom: { url: process.env.UNSCRYPTED_COLLECTOR_URL || "", tokenFile: "/run/secrets/collector_token", settingsFile: "/data/control-room.json" },
   log,
   bridge: {
     status: () => latest,

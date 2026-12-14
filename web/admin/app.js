@@ -166,11 +166,11 @@ async function route() {
 
 // ---------- sign-in ----------
 
-// After sign-in, go back where the visitor was sent from. Only the dashboard settings page is a
-// valid target, so a crafted link can't bounce someone off to another site.
+// After sign-in, go back where the visitor was sent from. Only the dashboard settings page and the
+// control room are valid targets, so a crafted link can't bounce someone off to another site.
 const NEXT = (() => {
   const n = new URLSearchParams(location.search).get("next");
-  return n && /^\/dash-settings(\?from=dash)?$/.test(n) ? n : null;
+  return n && /^\/(dash-settings(\?from=dash)?|control-room)$/.test(n) ? n : null;
 })();
 let loginIdleTimer = null;
 /* Arrived from the kiosk's Settings button: if nobody types, go back to the dashboard.

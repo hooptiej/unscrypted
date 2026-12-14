@@ -81,6 +81,8 @@ services:
       - UNSCRYPTED_DASH_HOST=${UNSCRYPTED_DASH_HOST:-}
       - UNSCRYPTED_DASH_URL=${UNSCRYPTED_DASH_URL:-}
       - UNSCRYPTED_ADMIN_URL=${UNSCRYPTED_ADMIN_URL:-}
+      # The control room's collector (empty = not set up), e.g. http://127.0.0.1:8195
+      - UNSCRYPTED_COLLECTOR_URL=${UNSCRYPTED_COLLECTOR_URL:-}
       # Extra debug logging (empty = off), e.g. HAP-NodeJS:Camera*,HAP-NodeJS:EventedHTTPServer*.
       - DEBUG=${UNSCRYPTED_DEBUG:-}
 
