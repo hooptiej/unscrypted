@@ -755,3 +755,14 @@ Add `.warnline { color: var(--warn) }`, `code { display:block; overflow-wrap:any
 - [ ] **Step 3:** Check `docker logs` of the test collector; call `/v1/overview` with the token and confirm every source has `"error": null`, every listed disk has a `tail`, and the container cannot write to a disk (`docker exec <collector> sh -c 'dd if=/dev/null of=/dev/sda count=0'` must be refused).
 - [ ] **Step 4:** Sign in to the test admin page, open `/control-room`, compare two figures against the NAS's own UI, hide a panel that has a problem and confirm the alarm stays.
 - [ ] **Step 5:** Update the trial file with anything learned, push, open the PR.
+
+---
+
+## Built 2026-12-14: differences and live results
+
+- The NAS key lives in `secrets-collector/nas_key`, not `secrets/`, so the main container never sees it.
+- Damaged hidden-panel files and failed saves return a plain error instead of a bare 500.
+- Test install: every source read without error; writes to the disks are refused from the collector; the main container has no NAS key; the admin container reaches the collector as its app user.
+- The page script ran against the live reply in a stand-in DOM. Not yet seen in a real browser.
+- Open: the alarm banner lists every NAS alert, which is long on a NAS with many.
+
