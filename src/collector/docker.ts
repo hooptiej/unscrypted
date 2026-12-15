@@ -23,6 +23,20 @@ export function socketGet(socketPath: string): DockerGet {
   });
 }
 
+export function socketPost(socketPath: string): DockerGet {
+  return (path) => new Promise((resolve, reject) => {
+    const req = http.request({ socketPath, path, method: "POST", timeout: 90_000 }, (res) => {
+      let body = "";
+      res.setEncoding("utf8");
+      res.on("data", (d) => { body += d; });
+      res.on("end", () => resolve({ status: res.statusCode ?? 0, body }));
+    });
+    req.on("timeout", () => req.destroy(new Error("Docker did not answer within 90 s")));
+    req.on("error", (e) => reject(new Error(`Couldn't ask Docker (${e.message})`)));
+    req.end();
+  });
+}
+
 function usage(s: any): { cpu: number | null; memory: number | null } {
   const used = s.cpu_stats?.cpu_usage?.total_usage - s.precpu_stats?.cpu_usage?.total_usage;
   const all = s.cpu_stats?.system_cpu_usage - s.precpu_stats?.system_cpu_usage;

@@ -30,17 +30,38 @@ export function saveHidden(file: string, hidden: unknown): string[] {
   return hidden as string[];
 }
 
-export async function fetchOverview(d: ControlRoomDeps): Promise<unknown> {
-  const fail = (happened: string, next: string) =>
-    new UserError({ attempted: "Read the control room", happened, changed: "Nothing.", next }, 503);
+async function collector(d: ControlRoomDeps, attempted: string, route: string, init: RequestInit): Promise<Response> {
+  const fail = (happened: string, next: string) => new UserError({ attempted, happened, changed: "Nothing.", next }, 503);
   if (!d.url) throw fail("The collector isn't set up on this install.", "Set COMPOSE_PROFILES=collector and UNSCRYPTED_COLLECTOR_URL in .env (see .env.example).");
   let token: string;
   try { token = fs.readFileSync(d.tokenFile, "utf8").trim(); }
   catch (e) { throw fail(`The collector token can't be read (${(e as Error).message}).`, "Put it in secrets/collector_token and restart."); }
-  let res: Response;
-  try { res = await (d.fetchImpl ?? fetch)(`${d.url}/v1/overview`, { headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(60_000) }); }
-  catch (e) { throw fail(`The collector couldn't be reached (${(e as Error).message}).`, "Check `docker logs` for the collector."); }
+  try {
+    return await (d.fetchImpl ?? fetch)(`${d.url}${route}`, { ...init, headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(60_000) });
+  } catch (e) { throw fail(`The collector couldn't be reached (${(e as Error).message}).`, "Check `docker logs` for the collector."); }
+}
+
+export async function fetchOverview(d: ControlRoomDeps): Promise<unknown> {
+  const attempted = "Read the control room";
+  const fail = (happened: string, next: string) =>
+    new UserError({ attempted, happened, changed: "Nothing.", next }, 503);
+  const res = await collector(d, attempted, "/v1/overview", {});
   if (!res.ok) throw fail(`The collector answered ${res.status}.`, "Check that both services use the same token, then look at the collector's log.");
   try { return await res.json(); }
   catch (e) { throw fail(`The collector's answer couldn't be read (${(e as Error).message}).`, "Check that both services run the same version."); }
+}
+
+export async function askRestart(d: ControlRoomDeps, container: unknown, by: string): Promise<{ started: string }> {
+  const attempted = "Restart a container";
+  if (typeof container !== "string" || !container) {
+    throw new UserError({ attempted, happened: "No container was named.", changed: "Nothing.", next: "Reload the page and try again." }, 400);
+  }
+  const res = await collector(d, attempted, "/v1/restart", { method: "POST", body: JSON.stringify({ container, by }) });
+  if (res.status !== 202) {
+    let said: { happened?: string; next?: string } = {};
+    try { said = ((await res.json()) as { error?: typeof said }).error ?? {}; } catch { /* no readable reason: the status is reported */ }
+    throw new UserError({ attempted, happened: said.happened ?? `The collector answered ${res.status}.`, changed: "Nothing.",
+      next: said.next ?? "Check that both services run the same version." }, res.status === 409 ? 409 : 503);
+  }
+  return { started: container };
 }
