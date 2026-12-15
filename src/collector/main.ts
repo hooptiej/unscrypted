@@ -1,9 +1,12 @@
 import * as fs from "fs";
+import * as net from "net";
 import { parseConfig, parseDisks } from "./config";
 import { readDisks } from "./disks";
 import { nasCall } from "./nas";
 import { readMachine, readNotices, readStorage } from "./nasRead";
 import { findProblems, Overview } from "./overview";
+import { DEFAULT_EVERY, INTERVALS, runTest } from "./speed";
+import { SpeedKeeper } from "./speedKeeper";
 import { Reading } from "./reading";
 import { readProjects, socketGet } from "./docker";
 import { createServer } from "./server";
@@ -31,11 +34,29 @@ const machine = nas && new Reading(() => readMachine(nas, process.env.UNSCRYPTED
 const storage = nas && new Reading(() => readStorage(nas), 5 * 60_000);
 const notices = nas && new Reading(() => readNotices(nas), 5 * 60_000);
 
+const settingsFile = process.env.UNSCRYPTED_SPEED_SETTINGS || "/dash/settings.json";
+function everyMinutes(): number {
+  try {
+    const v = JSON.parse(fs.readFileSync(settingsFile, "utf8")).speed?.everyMinutes;
+    return (INTERVALS as readonly number[]).includes(v) ? v : DEFAULT_EVERY;
+  } catch { return DEFAULT_EVERY; }   // no settings saved yet; the settings page reports a bad file itself
+}
+const reach = (host: string) => new Promise<boolean>((resolve) => {
+  const s = net.connect({ host, port: 443, timeout: 4000 });
+  const end = (ok: boolean) => { s.destroy(); resolve(ok); };
+  s.on("connect", () => end(true)).on("timeout", () => end(false)).on("error", () => end(false));
+});
+const probe = async () => (await Promise.all(["1.1.1.1", "8.8.8.8"].map(reach))).includes(true);
+const keeper = new SpeedKeeper({ file: "/state/speed.json", everyMinutes, probe, run: () => runTest(process.env.UNSCRYPTED_SPEED_SERVER || "") });
+const tick = () => void keeper.tick().catch((e: Error) => console.warn(`speed: ${e.message}`)).finally(() => setTimeout(tick, 15_000));
+tick();
+
 async function read(): Promise<Overview> {
   const [p, d, m, s, n] = await Promise.all([projects.get(), disks.get(), machine?.get() ?? null, storage?.get() ?? null, notices?.get() ?? null]);
-  const o = { projects: p, disks: d, machine: m, storage: s, notices: n };
+  const o = { projects: p, disks: d, machine: m, storage: s, notices: n,
+    speed: { value: keeper.state(), at: Date.now(), error: null } };
   return { ...o, problems: findProblems(o) };
 }
 
 // Always 8195 inside the container; compose chooses the host port.
-createServer(token, read).listen(8195, "0.0.0.0", () => console.log(`collector listening (${projectList.length} projects, ${diskList.length} disks, NAS ${nas ? "set up" : "not set up"})`));
+createServer(token, read, () => keeper.state(), () => keeper.request()).listen(8195, "0.0.0.0", () => console.log(`collector listening (${projectList.length} projects, ${diskList.length} disks, NAS ${nas ? "set up" : "not set up"})`));

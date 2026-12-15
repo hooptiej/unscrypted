@@ -46,7 +46,7 @@ video-stream .info,video-stream .controls,video-stream .mode,video-stream .statu
 .wx .wxt{font-size:calc(60*var(--u));line-height:1}
 .wx .wxl{font-size:calc(26*var(--u));color:#8b9275;line-height:1.25}
 
-.right{grid-column:2;grid-row:1;display:grid;grid-template-rows:auto auto 1fr;row-gap:calc(12*var(--u));
+.right{grid-column:2;grid-row:1;display:grid;grid-template-rows:auto auto auto 1fr;row-gap:calc(12*var(--u));
   align-content:start;min-height:0}
 .photo{aspect-ratio:3/4;background:#1c2312;border:calc(2*var(--u)) solid #232818;
   border-radius:calc(10*var(--u));overflow:hidden}
@@ -81,7 +81,7 @@ video-stream .info,video-stream .controls,video-stream .mode,video-stream .statu
 .svc .kids{margin-left:calc(5*var(--u));padding-left:calc(14*var(--u));border-left:calc(2*var(--u)) solid #2a2f1c}
 .svc .kids .kids{margin-left:calc(4*var(--u))}
 .svc .kids .kids .sline{font-size:calc(21*var(--u));color:#6f765c}
-.settings-btn{grid-row:3;align-self:end;display:block;text-align:center;text-decoration:none;
+.settings-btn{grid-row:4;align-self:end;display:block;text-align:center;text-decoration:none;
   padding:calc(14*var(--u)) calc(16*var(--u));font-size:calc(24*var(--u));color:#8b9275;
   background:#151a0e;border:calc(2*var(--u)) solid #232818;border-radius:calc(10*var(--u))}
 .settings-btn:hover,.settings-btn:focus-visible{color:#a3b83f;border-color:#8a9a3b}
@@ -120,3 +120,13 @@ video-stream .info,video-stream .controls,video-stream .mode,video-stream .statu
   cursor:pointer;border-bottom:calc(2*var(--u)) dotted #4a3d28}
 .svc .why:hover,.svc .why:focus-visible{color:#c49a5c}
 .svc .whyfull{margin:calc(2*var(--u)) 0 calc(6*var(--u)) calc(22*var(--u));font-size:calc(17*var(--u));line-height:1.35;color:#a08560;white-space:normal}
+/* #128: the speed meter under the status lights. */
+.speed{grid-row:3;text-align:center;font-size:calc(30*var(--u))}
+.speed svg{width:60%;display:block;margin:0 auto}
+.speed .arc{fill:none;stroke:#3f4a28;stroke-width:12}
+.speed line{stroke:#a3b83f;stroke-width:5;stroke-linecap:round}
+.speed.bad{color:#d9a441}
+.speed button{margin-top:calc(8*var(--u));padding:calc(10*var(--u)) calc(28*var(--u));font:inherit;font-size:calc(24*var(--u));
+  color:#8b9275;background:#151a0e;border:calc(2*var(--u)) solid #232818;border-radius:calc(10*var(--u));cursor:pointer}
+.speed button:hover,.speed button:focus-visible{color:#a3b83f;border-color:#8a9a3b}
+.speed button:disabled{opacity:.6;cursor:default}

@@ -4,6 +4,7 @@
  * admin pane; the open dash process only reads it.
  */
 
+import { DEFAULT_EVERY, INTERVALS } from "../collector/speed";
 import * as fs from "fs";
 import * as path from "path";
 import { UserError } from "../shared/errors";
@@ -50,6 +51,8 @@ export interface DashSettings {
    * speed: -100% slower, +100% faster. strength: -100% no halo (the "new build" label still shows), +100% doubles it.
    */
   pulse: { speed: number; strength: number };
+  /** Speed meter (#128): how often to test (minutes, 0 = only after the connection returns) and the dial's top (Mbit/s, 0 = automatic). */
+  speed: { everyMinutes: number; planMbit: number };
   services: ServiceNode[];
 }
 
@@ -86,6 +89,7 @@ export const DEFAULTS: DashSettings = {
   constructicon: { url: "" },
   glow: { intensity: 0, size: 0 },
   pulse: { speed: 0, strength: 0 },
+  speed: { everyMinutes: DEFAULT_EVERY, planMbit: 0 },
   services: DEFAULT_SERVICES,
 };
 
@@ -138,6 +142,7 @@ export function loadSettings(file: string): LoadedSettings {
       weather: { ...d.weather, ...(raw.weather ?? {}) },
       photos: { ...d.photos, ...(raw.photos ?? {}) },
       fonts: { ...d.fonts, ...(raw.fonts ?? {}) },
+      speed: { ...d.speed, ...(raw.speed ?? {}) },
       constructicon: { url: typeof raw.constructicon?.url === "string" ? raw.constructicon.url : "" },
       glow: glow.glow,
       pulse: pulse.pulse,
@@ -429,6 +434,12 @@ export function applySettingsEdit(cur: DashSettings, edit: any, ctx: { cameras: 
     for (const role of Object.keys(f)) if (role !== "ui" && role !== "clock") throw bad("Fonts", `unknown font role "${role}"`);
     if (f.ui) s.fonts.ui = font(f.ui, "ui", ctx.fontFiles);
     if (f.clock) s.fonts.clock = font(f.clock, "clock", ctx.fontFiles);
+  }
+  if ("speed" in edit) {
+    const every = Number(edit.speed?.everyMinutes), plan = Number(edit.speed?.planMbit || 0);
+    if (!(INTERVALS as readonly number[]).includes(every)) throw bad("Speed test how often", "isn't one of the slider's steps");
+    if (!Number.isFinite(plan) || plan < 0 || plan > 100_000) throw bad("Line speed", "must be 0 (automatic) or a number of Mbit/s");
+    s.speed = { everyMinutes: every, planMbit: Math.round(plan) };
   }
   if ("glow" in edit) {
     const g = edit.glow;

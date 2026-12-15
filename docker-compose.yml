@@ -109,6 +109,9 @@ services:
       # Kept out of ./secrets so the main container never sees the NAS key.
       - ./secrets-collector/nas_key:/run/secrets/nas_key:ro
       - /dev:/dev:ro
+      # Speed test history, and (read-only) the dashboard settings holding the how-often slider.
+      - ./data-collector:/state
+      - ./data/dash:/dash:ro
     # smartctl needs these; the cgroup rules give read access to SATA (8) and NVMe (259) disks.
     cap_add: ["SYS_RAWIO", "SYS_ADMIN"]
     device_cgroup_rules: ["b 8:* r", "b 259:* r"]
@@ -116,3 +119,4 @@ services:
       - UNSCRYPTED_NAS_URL=${UNSCRYPTED_NAS_URL:-}
       - UNSCRYPTED_NAS_FINGERPRINT=${UNSCRYPTED_NAS_FINGERPRINT:-}
       - UNSCRYPTED_NAS_IFACE=${UNSCRYPTED_NAS_IFACE:-}
+      - UNSCRYPTED_SPEED_SERVER=${UNSCRYPTED_SPEED_SERVER:-}

@@ -166,6 +166,8 @@ export class BridgeRuntime {
           // An allowlisted env, not ...process.env: the open dashboard process gets no secret paths.
           const pick = (k: string) => (process.env[k] !== undefined ? { [k]: process.env[k] as string } : {});
           const child = fork(dashEntry, [], { env: {
+            // Where the speed meter's figures come from (#128); no token goes with it.
+            UNSCRYPTED_COLLECTOR_URL: process.env.UNSCRYPTED_COLLECTOR_URL ?? "",
             ...pick("PATH"), ...pick("TZ"), ...pick("NODE_ENV"), ...pick("UNSCRYPTED_LOG_LEVEL"), ...pick("UNSCRYPTED_HAP"), ...pick("UNSCRYPTED_ADMIN_URL"),
             UNSCRYPTED_DASH_HOST: dz.host, UNSCRYPTED_DASH_PORT: String(dz.port), UNSCRYPTED_DASH_DIR: dz.dir,
             ...(dz.title ? { UNSCRYPTED_DASH_TITLE: dz.title } : {}),

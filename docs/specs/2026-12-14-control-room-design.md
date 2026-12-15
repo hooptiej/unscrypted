@@ -81,3 +81,13 @@ restart refused for anything off the list; live check on the test install, resta
 ## Not in this version
 
 Scrub, self-test, alert dismiss, updates, reboot, router statistics, UPS and fan readings (none reported).
+
+## Stage 3 as built (2026-12-14)
+
+The speed engine is LibreSpeed (`librespeed-cli`), not the Cloudflare endpoints proposed above, which
+refused requests after a few runs. The collector keeps the schedule and history and reads the how-often
+setting from the dashboard's settings. The default is every 6 hours, because one test on a fast line
+moves hundreds of megabytes. `GET /v1/speed` needs no token and gives the wall figures only.
+The server can be fixed per install (`UNSCRYPTED_SPEED_SERVER`).
+The wall meter has a "Check now" button: `POST /v1/speed/test`, refused while a test is running, while
+offline, or within a minute of the last one.
