@@ -89,3 +89,5 @@ refused requests after a few runs. The collector keeps the schedule and history 
 setting from the dashboard's settings. The default is every 6 hours, because one test on a fast line
 moves hundreds of megabytes. `GET /v1/speed` needs no token and gives the wall figures only.
 The server can be fixed per install (`UNSCRYPTED_SPEED_SERVER`).
+The wall meter has a "Check now" button: `POST /v1/speed/test`, refused while a test is running, while
+offline, or within a minute of the last one.
