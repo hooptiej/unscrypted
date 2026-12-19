@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import * as fs from "fs";
 import * as path from "path";
 import { tempDir } from "../helpers/tmp";
-import { loadHidden, saveHidden, fetchOverview } from "../../src/admin/controlRoom";
+import { loadHidden, saveHidden, fetchOverview, askRestart } from "../../src/admin/controlRoom";
 
 const dir = tempDir("unscr-cr-");
 const tokenFile = path.join(dir, "token");
@@ -26,4 +26,14 @@ test("says why the collector can't be read", async () => {
   await assert.rejects(fetchOverview({ ...d, url: "http://c", fetchImpl: (async () => { throw new Error("refused"); }) as unknown as typeof fetch }), /couldn't be reached/);
   await assert.rejects(fetchOverview(reply({ ok: false, status: 401 })), /answered 401/);
   assert.deepEqual(await fetchOverview(reply({ ok: true, json: async () => ({ a: 1 }) })), { a: 1 });
+});
+
+test("passes a restart to the collector, and passes its refusal back", async () => {
+  const sent: string[] = [];
+  const reply = (r: unknown) => ({ url: "http://c", tokenFile, settingsFile: "",
+    fetchImpl: (async (u: string, init: RequestInit) => { sent.push(`${init.method} ${u} ${init.body}`); return r; }) as unknown as typeof fetch });
+  assert.deepEqual(await askRestart(reply({ status: 202 }), "app", "admin"), { started: "app" });
+  assert.deepEqual(sent, ['POST http://c/v1/restart {"container":"app","by":"admin"}']);
+  await assert.rejects(askRestart(reply({ status: 409, json: async () => ({ error: { happened: "app is already restarting." } }) }), "app", "admin"), /already restarting/);
+  await assert.rejects(askRestart(reply({ status: 202 }), 5, "admin"), /No container/);
 });

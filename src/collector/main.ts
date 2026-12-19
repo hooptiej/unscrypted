@@ -8,7 +8,8 @@ import { findProblems, Overview } from "./overview";
 import { DEFAULT_EVERY, INTERVALS, runTest } from "./speed";
 import { SpeedKeeper } from "./speedKeeper";
 import { Reading } from "./reading";
-import { readProjects, socketGet } from "./docker";
+import { readProjects, socketGet, socketPost } from "./docker";
+import { Restarter } from "./restart";
 import { createServer } from "./server";
 
 function need(file: string, what: string): string {
@@ -22,7 +23,9 @@ function need(file: string, what: string): string {
 const token = need(process.env.UNSCRYPTED_COLLECTOR_TOKEN_FILE || "/run/secrets/collector_token", "the token file");
 const list = need(process.env.UNSCRYPTED_COLLECTOR_CONFIG || "/config/collector.json", "the project list");
 const projectList = parseConfig(list), diskList = parseDisks(list);   // a bad file stops the start, loudly
-const get = socketGet(process.env.UNSCRYPTED_DOCKER_SOCKET || "/var/run/docker.sock");
+const socket = process.env.UNSCRYPTED_DOCKER_SOCKET || "/var/run/docker.sock";
+const get = socketGet(socket);
+const restarter = new Restarter({ file: "/state/restarts.json", allowed: projectList.flatMap((p) => p.containers), get, post: socketPost(socket) });
 
 const nasUrl = process.env.UNSCRYPTED_NAS_URL || "";
 const nas = nasUrl ? nasCall({ url: nasUrl, fingerprint: process.env.UNSCRYPTED_NAS_FINGERPRINT || "",
@@ -55,8 +58,9 @@ async function read(): Promise<Overview> {
   const [p, d, m, s, n] = await Promise.all([projects.get(), disks.get(), machine?.get() ?? null, storage?.get() ?? null, notices?.get() ?? null]);
   const o = { projects: p, disks: d, machine: m, storage: s, notices: n,
     speed: { value: keeper.state(), at: Date.now(), error: null } };
-  return { ...o, problems: findProblems(o) };
+  return { ...o, problems: findProblems(o), restarts: restarter.list() };
 }
 
 // Always 8195 inside the container; compose chooses the host port.
-createServer(token, read, () => keeper.state(), () => keeper.request()).listen(8195, "0.0.0.0", () => console.log(`collector listening (${projectList.length} projects, ${diskList.length} disks, NAS ${nas ? "set up" : "not set up"})`));
+createServer(token, read, () => keeper.state(), () => keeper.request(),
+  (container, by) => restarter.request(container, by)).listen(8195, "0.0.0.0", () => console.log(`collector listening (${projectList.length} projects, ${diskList.length} disks, NAS ${nas ? "set up" : "not set up"})`));

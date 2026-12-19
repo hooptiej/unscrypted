@@ -30,3 +30,6 @@
 .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .room button.chip { background: transparent; color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; cursor: pointer; }
 #toggles label { display: inline-flex; gap: 6px; margin: 8px 16px 0 0; }
+
+.ctrhead { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+button.restart { width: auto; margin: 0; padding: 2px 10px; font-size: .85em; }

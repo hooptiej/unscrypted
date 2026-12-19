@@ -30,7 +30,7 @@ import { streamNames } from "../shared/streams";
 import { loadSettings, saveSettings, applySettingsEdit, effectiveCameras, GRID_MAX, FONT_FILE } from "../dash/settings";
 import { listFonts, FONT_MIME, SYSTEM_FONTS } from "../dash/fonts";
 import { ConstructiconFonts, cachedFontFile } from "./constructicon";
-import { ControlRoomDeps, fetchOverview, loadHidden, saveHidden } from "./controlRoom";
+import { askRestart, ControlRoomDeps, fetchOverview, loadHidden, saveHidden } from "./controlRoom";
 
 type Applied = Extract<ToAdmin, { type: "applied" }>;
 type BridgeRequest = { type: "apply"; name: string; isNew: boolean } | { type: "remove"; name: string } | { type: "restart-bridge" } | { type: "reload-go2rtc" } | { type: "apply-defaults" };
@@ -486,6 +486,14 @@ export function createAdminServer(d: AdminDeps): http.Server {
       if (url.pathname === "/api/control-room" && method === "GET") {
         attempted = "Read the control room";
         return json(res, 200, { overview: await fetchOverview(room), hidden: loadHidden(room.settingsFile) });
+      }
+
+      if (url.pathname === "/api/control-room/restart" && method === "POST") {
+        attempted = "Restart a container";
+        const body = (await readJson(req, attempted)) as { container?: unknown } | null;
+        const done = await askRestart(room, body?.container, `the signed-in admin at ${req.socket.remoteAddress ?? "an unknown address"}`);
+        log.info(`control room: restart of ${done.started} asked from ${req.socket.remoteAddress}`);
+        return json(res, 202, done);
       }
 
       if (url.pathname === "/api/control-room/hidden" && method === "PUT") {

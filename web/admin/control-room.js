@@ -1,4 +1,4 @@
-// The control room (#128), read-only. All server text goes in as text, never as HTML.
+// The control room (#128). Its one action is restarting a container. All server text goes in as text, never as HTML.
 const $ = (s) => document.querySelector(s);
 const el = (tag, cls, ...kids) => {
   const n = document.createElement(tag);
@@ -23,6 +23,41 @@ const spark = (data) => {
   return svg;
 };
 const mbit = (series) => (series.length ? `${(series[series.length - 1] / 1000).toFixed(1)} Mbit/s` : "?");
+
+const latestRestart = (name) => (lastGood?.restarts ?? []).find((r) => r.container === name);
+const restartLine = (name) => {
+  const r = latestRestart(name);
+  if (!r) return null;
+  if (r.state === "restarting") return el("small", "", `Restarting… asked ${when(r.at)}`);
+  if (r.state === "failed") return el("p", "warnline", `Restart failed ${when(r.doneAt)}: ${r.detail}`);
+  return el("small", "", `Restarted ${when(r.doneAt)}. ${r.detail}`);
+};
+
+function restartButton(c) {
+  const b = el("button", "restart", "Restart");
+  b.type = "button";
+  const busy = latestRestart(c.name)?.state === "restarting";
+  b.disabled = busy || c.state === "missing";
+  if (b.disabled) b.title = busy ? "Already restarting." : "Docker has no container by this name, so there is nothing to restart.";
+  b.addEventListener("click", async () => {
+    const own = (c.image ?? "").startsWith("unscrypted:")
+      ? "\n\nThis is part of unscrypted: this page may lose contact for a while, and cameras may briefly drop out of Apple Home."
+      : "";
+    if (!confirm(`Restart ${c.name}? It will be unavailable for a short while.${own}`)) return;
+    b.disabled = true;
+    try {
+      await api("/api/control-room/restart", { method: "POST",
+        headers: { "content-type": "application/json", "x-csrf-token": csrf }, body: JSON.stringify({ container: c.name }) });
+      b.textContent = "Restarting…";
+      $("#notice").textContent = `Restarting ${c.name}. The Projects panel shows how it went.`;
+    } catch (e) {
+      b.disabled = false;
+      $("#notice").textContent = `${c.name} was not restarted. ${e.message}`;
+    }
+    $("#notice").hidden = false;
+  });
+  return b;
+}
 
 const panels = {
   speed: { title: "Internet speed", source: "speed", body: (s) => [
@@ -55,7 +90,8 @@ const panels = {
     : [el("p", "", "No disks are listed in collector.json.")]) },
   projects: { title: "Projects", source: "projects", wide: true, body: (list) => [el("div", "projects", ...list.map((p) =>
     el("div", "project", el("h3", "", p.name), ...p.containers.map((c) => el("div", "ctr",
-      el("span", "", dot(c.state === "running" && c.health !== "unhealthy" ? "ok" : "bad"), c.name),
+      el("div", "ctrhead", el("span", "", dot(c.state === "running" && c.health !== "unhealthy" ? "ok" : "bad"), c.name), restartButton(c)),
+      restartLine(c.name),
       el("small", "", c.state === "running"
         ? `${c.health ?? "running"} · ${c.image} · up since ${when(Date.parse(c.startedAt))} · ${c.restarts} restarts · CPU ${c.cpu ?? "?"}% · ${gb(c.memory)}`
         : c.state),

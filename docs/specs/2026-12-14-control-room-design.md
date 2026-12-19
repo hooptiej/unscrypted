@@ -91,3 +91,10 @@ moves hundreds of megabytes. `GET /v1/speed` needs no token and gives the wall f
 The server can be fixed per install (`UNSCRYPTED_SPEED_SERVER`).
 The wall meter has a "Check now" button: `POST /v1/speed/test`, refused while a test is running, while
 offline, or within a minute of the last one.
+
+## Stage 4 as built
+
+Every listed project gets a restart button, one per container (owner's choice). The collector restarts only
+containers named in `collector.json`, writes who, what and when to `/state/restarts.json` before doing
+anything (no record, no restart), then waits up to 3 minutes for the container to come back and reports how
+it went. The call needs the collector token; the admin route needs a sign-in and CSRF token.

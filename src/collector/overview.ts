@@ -4,16 +4,17 @@ import { ProjectState } from "./docker";
 import { Disk } from "./disks";
 import { SpeedState } from "./speed";
 import { Machine, Notices, Storage } from "./nasRead";
+import { Restart } from "./restart";
 
 /** A null source means the NAS connection isn't set up. */
 export interface Overview {
   projects: Snapshot<ProjectState[]>; machine: Snapshot<Machine> | null; storage: Snapshot<Storage> | null;
   notices: Snapshot<Notices> | null; disks: Snapshot<Disk[]>;
-  speed: Snapshot<SpeedState>; problems: Problem[];
+  speed: Snapshot<SpeedState>; problems: Problem[]; restarts: Restart[];
 }
 export interface Problem { level: "bad" | "warn"; panel: "speed" | "machine" | "storage" | "disks" | "projects" | "notices"; text: string }
 
-export function findProblems(o: Omit<Overview, "problems">): Problem[] {
+export function findProblems(o: Omit<Overview, "problems" | "restarts">): Problem[] {
   const out: Problem[] = [];
   const add = (level: Problem["level"], panel: Problem["panel"], text: string) => out.push({ level, panel, text });
   for (const [panel, label, s] of [["projects", "Projects", o.projects], ["machine", "Machine figures", o.machine],
